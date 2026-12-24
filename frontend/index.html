@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusConnect</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>CampusConnect</h1>
+    <div id="who" hidden><span id="name"></span> <button id="logout" class="secondary">Sign out</button></div>
+  </header>
+
+  <main>
+    <p id="message" role="status"></p>
+
+    <form id="login" class="card narrow" hidden>
+      <h2>Sign in</h2>
+      <label>Username <input name="username" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+      <button>Sign in</button>
+      <p>New student? <button type="button" id="show-signup" class="link">Create an account</button></p>
+    </form>
+
+    <form id="signup" class="card narrow" hidden>
+      <h2>Create a student account</h2>
+      <label>Full name <input name="name" autocomplete="name" minlength="2" maxlength="60" required></label>
+      <label>Username <input name="username" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]+" title="Letters, numbers, dots, dashes or underscores" required></label>
+      <label>Password (at least 8 characters) <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+      <label>Confirm password <input name="confirm" type="password" autocomplete="new-password" required></label>
+      <button>Sign up</button>
+      <p>Have an account? <button type="button" id="show-login" class="link">Sign in</button></p>
+    </form>
+
+    <div id="app" hidden>
+      <form id="complaint" class="card" hidden>
+        <h2>Raise a complaint</h2>
+        <label>Category <select name="category"></select></label>
+        <label>Priority <select name="priority"></select></label>
+        <label>Description <textarea name="description" rows="3" minlength="5" maxlength="1000" required></textarea></label>
+        <label>Photo (optional, up to 5 MB) <input name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+        <button>Submit</button>
+      </form>
+
+      <label id="availability" class="card" hidden>
+        <input type="checkbox" id="available"> I am available for new tickets
+      </label>
+
+      <section id="dashboard" hidden>
+        <h2>Overview</h2>
+        <div id="totals" class="stats"></div>
+        <table class="card">
+          <thead><tr><th>Department</th><th>Unresolved</th><th>Resolved</th><th>Overdue</th></tr></thead>
+          <tbody id="departments"></tbody>
+        </table>
+      </section>
+
+      <form id="booking" class="card" hidden>
+        <h2>Book an appointment</h2>
+        <label>Staff <select name="staff" required></select></label>
+        <label>Time <select name="slot" required></select></label>
+        <label>Purpose <input name="purpose" minlength="3" maxlength="200" required></label>
+        <button>Book</button>
+      </form>
+
+      <section id="appointment-section" hidden>
+        <h2>Appointments</h2>
+        <div id="appointments"></div>
+      </section>
+
+      <section>
+        <h2 id="list-title"></h2>
+        <div id="tickets"></div>
+      </section>
+
+      <section>
+        <h2>Notifications</h2>
+        <ul id="notifications"></ul>
+      </section>
+    </div>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
