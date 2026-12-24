@@ -10,7 +10,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 Open http://127.0.0.1:5050
 
 Demo usernames and the shared demo password are in `backend/db.py`
-(`DEMO_USERS`, `DEMO_PASSWORD`). After updating the code, restart the app so new features load. To start over, stop the app and delete
+(`DEMO_USERS`, `LOCAL_PASSWORD`). After updating the code, restart the app so new features load. To start over, stop the app and delete
 `database/campus.db` and the files in `uploads/`.
 
 ## Works now
@@ -58,6 +58,25 @@ CAMPUS_DEADLINE_MINUTES=2 .venv/bin/python backend/app.py
 
 New tickets are then due in 2 minutes. Deadlines are checked whenever a signed-in
 page asks for data.
+
+## Put it online with Render
+
+`render.yaml` holds all the settings.
+
+1. Sign in at https://render.com with GitHub.
+2. Choose **New > Blueprint**, pick this repository and apply it.
+3. When it is live, open the service's **Environment** tab and copy
+   `DEMO_PASSWORD`. That is the password for `admin`, the staff accounts and
+   `student`. Keep it private.
+
+On the free plan:
+
+- Accounts, tickets and photos are erased when the service restarts, redeploys
+  or sleeps. Use it for demos only.
+- It sleeps after 15 minutes without visitors; the next visit takes about a minute.
+- The chat runs in basic mode, because Ollama is not available there.
+
+Ten wrong passwords lock an account for up to five minutes.
 
 ## Not built yet
 

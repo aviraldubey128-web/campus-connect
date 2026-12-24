@@ -8,8 +8,14 @@ from werkzeug.security import generate_password_hash
 ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = Path(os.environ.get("CAMPUS_DB", ROOT / "database" / "campus.db"))
 
-# Local demo accounts only. Never reuse this password anywhere real.
-DEMO_PASSWORD = "campus-demo"
+# Render sets RENDER on everything it hosts.
+HOSTED = bool(os.environ.get("RENDER"))
+
+# The default is public, so it is for local use only.
+LOCAL_PASSWORD = "campus-demo"
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD") or LOCAL_PASSWORD
+if HOSTED and (DEMO_PASSWORD == LOCAL_PASSWORD or len(DEMO_PASSWORD) < 12):
+    raise SystemExit("Set DEMO_PASSWORD to a private password of at least 12 characters")
 
 # (username, name, role, department, backup username)
 DEMO_USERS = [

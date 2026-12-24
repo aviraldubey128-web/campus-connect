@@ -1,0 +1,23 @@
+# Render Blueprint: New > Blueprint, then choose this repository.
+services:
+  - type: web
+    name: campus-connect
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # One worker: the wrong-password counter lives in memory.
+    startCommand: gunicorn --chdir backend --bind 0.0.0.0:$PORT --workers 1 --threads 8 app:app
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      # Password for the built-in accounts (admin, staff, student). Render makes
+      # it up; read it in the service's Environment tab.
+      - key: DEMO_PASSWORD
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.14.10
+      # Appointment slots use the server's local time.
+      - key: TZ
+        value: Asia/Kolkata

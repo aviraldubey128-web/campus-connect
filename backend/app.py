@@ -3,6 +3,7 @@ import os
 import re
 import secrets
 import sqlite3
+import time
 import uuid
 from functools import wraps
 
@@ -24,9 +25,15 @@ app.config.update(
     # A new key each start signs everyone out on restart, which is fine locally.
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     SESSION_COOKIE_SAMESITE="Strict",
+    # Render serves HTTPS; the local site is plain HTTP.
+    SESSION_COOKIE_SECURE=db.HOSTED,
     MAX_CONTENT_LENGTH=5 * 1024 * 1024,
 )
 db.init()
+
+# Recent wrong passwords per account: user id -> times. Cleared on restart.
+failed_logins = {}
+MAX_FAILURES, WINDOW_SECONDS = 10, 300
 
 
 def conn():
@@ -87,8 +94,16 @@ def login():
     user = conn().execute(
         "SELECT * FROM users WHERE username = ?", (str(data.get("username", "")).strip().lower(),)
     ).fetchone()
-    if not user or not check_password_hash(user["password_hash"], str(data.get("password", ""))):
+    if not user:
         return error("Wrong username or password", 401)
+    now = time.monotonic()
+    recent = [t for t in failed_logins.get(user["id"], []) if now - t < WINDOW_SECONDS]
+    if len(recent) >= MAX_FAILURES:
+        return error("Too many wrong attempts. Try again in a few minutes.", 429)
+    if not check_password_hash(user["password_hash"], str(data.get("password", ""))):
+        failed_logins[user["id"]] = recent + [now]
+        return error("Wrong username or password", 401)
+    failed_logins.pop(user["id"], None)
     session.clear()
     session["user_id"] = user["id"]
     return jsonify(public_user(user))
