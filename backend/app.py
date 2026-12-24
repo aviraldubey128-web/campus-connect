@@ -10,8 +10,10 @@ from flask import Flask, g, jsonify, request, send_from_directory, session
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import booking
+import chat
 import db
 import workflow
+from faq import FAQ
 
 UPLOADS = db.ROOT / "uploads"
 FRONTEND = db.ROOT / "frontend"
@@ -341,6 +343,31 @@ def notifications():
     return jsonify([dict(row) for row in rows])
 
 
+@app.get("/api/faq")
+@login_required()
+def faq():
+    return jsonify([{k: v for k, v in item.items() if k != "keywords"} for item in FAQ])
+
+
+@app.get("/api/chat/status")
+@login_required("student")
+def chat_status():
+    return jsonify(mode="ai" if chat.available() else "basic")
+
+
+@app.post("/api/chat")
+@login_required("student")
+def ask():
+    # JSON only, so another website cannot submit this with a plain form.
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get("message"), str):
+        return error("Type a question")
+    message = data["message"].strip()
+    if not 1 <= len(message) <= chat.MAX_MESSAGE:
+        return error(f"Questions must be 1 to {chat.MAX_MESSAGE} characters")
+    return jsonify(chat.answer(message, data.get("history")))
+
+
 @app.get("/uploads/<name>")
 @login_required()
 def uploaded(name):
@@ -355,4 +382,5 @@ def uploaded(name):
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5050)))
+    # Threaded, so a slow chat reply does not hold up other requests.
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5050)), threaded=True)

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1330"/><stop offset=".6" stop-color="#23336b"/><stop offset="1" stop-color="#7a5c86"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffd58a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd58a" stop-opacity="0"/></radialGradient>
+    <pattern id="lit" width="34" height="40" patternUnits="userSpaceOnUse"><rect x="10" y="10" width="12" height="18" rx="2" fill="#ffcf7a" opacity=".55"/></pattern>
+  </defs>
+  <rect width="1440" height="900" fill="url(#sky)"/>
+  <circle cx="1160" cy="190" r="190" fill="url(#glow)"/>
+  <circle cx="1160" cy="190" r="46" fill="#ffe4b0"/>
+  <g fill="#fff">
+    <circle cx="110" cy="90" r="2"/><circle cx="260" cy="200" r="1.5"/><circle cx="390" cy="70" r="1.2"/><circle cx="540" cy="150" r="2"/>
+    <circle cx="700" cy="60" r="1.4"/><circle cx="830" cy="230" r="1.6"/><circle cx="970" cy="90" r="1.2"/><circle cx="1330" cy="110" r="1.8"/>
+    <circle cx="180" cy="330" r="1.2"/><circle cx="1280" cy="330" r="1.4"/><circle cx="640" cy="290" r="1"/><circle cx="60" cy="230" r="1"/>
+  </g>
+  <path d="M0 700 Q240 590 520 680 T1020 660 T1440 640 V900 H0Z" fill="#2b2f63" opacity=".75"/>
+  <g fill="#151d45">
+    <path d="M60 640h240v180H60zM300 690h150v130H300zM990 670h150v150H990zM1140 610h250v210h-250z"/>
+    <path d="M50 640l130-60 130 60zM1130 610l135-55 135 55z"/>
+    <path d="M620 520h200v300H620zM450 650h170v170H450zM820 650h170v170H820z"/>
+    <path d="M660 520V400h120v120zM650 400l70-110 70 110z"/>
+  </g>
+  <g fill="url(#lit)">
+    <path d="M68 640h204v160H68zM306 720h136v80H306zM476 680h136v120H476zM646 560h136v200H646zM850 680h136v120H850zM1020 720h102v80h-102zM1156 640h204v160h-204z"/>
+  </g>
+  <circle cx="720" cy="450" r="34" fill="#ffe4b0"/>
+  <path d="M720 450v-22M720 450h16" stroke="#151d45" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M694 820v-60a26 26 0 0 1 52 0v60z" fill="#ffcf7a"/>
+  <g fill="#0c1230">
+    <circle cx="30" cy="790" r="55"/><circle cx="100" cy="815" r="40"/><circle cx="420" cy="805" r="36"/><circle cx="555" cy="815" r="28"/>
+    <circle cx="890" cy="815" r="30"/><circle cx="1010" cy="800" r="40"/><circle cx="1360" cy="800" r="52"/><circle cx="1430" cy="775" r="60"/>
+    <path d="M0 815h1440v85H0z"/>
+  </g>
+  <path d="M700 815h40l90 85H610z" fill="#2b2f63"/>
+</svg>

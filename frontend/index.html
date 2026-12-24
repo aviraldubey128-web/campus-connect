@@ -7,79 +7,169 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <a class="skip" href="#main">Skip to main content</a>
   <header>
-    <h1>CampusConnect</h1>
-    <div id="who" hidden><span id="name"></span> <button id="logout" class="secondary">Sign out</button></div>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">CC</span>
+      <div><h1>CampusConnect</h1><small>Campus Service Desk</small></div>
+    </div>
+    <div id="who" hidden>
+      <span id="avatar" class="avatar" aria-hidden="true"></span>
+      <div><strong id="name"></strong><small id="role"></small></div>
+      <button type="button" id="logout" class="ghost">Sign out</button>
+    </div>
   </header>
 
-  <main>
-    <p id="message" role="status"></p>
+  <p id="message" role="status"></p>
 
-    <form id="login" class="card narrow" hidden>
-      <h2>Sign in</h2>
-      <label>Username <input name="username" autocomplete="username" required></label>
-      <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-      <button>Sign in</button>
-      <p>New student? <button type="button" id="show-signup" class="link">Create an account</button></p>
-    </form>
+  <main id="main" tabindex="-1">
+    <div id="auth" hidden>
+      <section class="hero">
+        <p class="eyebrow">Student services portal</p>
+        <h2>Campus services, <span>without the queues.</span></h2>
+        <p>Raise a complaint, follow it to resolution and book time with campus staff, all in one place.</p>
+        <ul>
+          <li><strong>Track every request</strong>A ticket ID and a clear status from start to finish.</li>
+          <li><strong>Right team, automatically</strong>Complaints go to the department that can fix them.</li>
+          <li><strong>Help when you need it</strong>Search common problems or ask the assistant.</li>
+        </ul>
+      </section>
 
-    <form id="signup" class="card narrow" hidden>
-      <h2>Create a student account</h2>
-      <label>Full name <input name="name" autocomplete="name" minlength="2" maxlength="60" required></label>
-      <label>Username <input name="username" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]+" title="Letters, numbers, dots, dashes or underscores" required></label>
-      <label>Password (at least 8 characters) <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
-      <label>Confirm password <input name="confirm" type="password" autocomplete="new-password" required></label>
-      <button>Sign up</button>
-      <p>Have an account? <button type="button" id="show-login" class="link">Sign in</button></p>
-    </form>
+      <div class="auth-panel">
+        <form id="login" class="card" hidden>
+          <h2>Welcome back</h2>
+          <p class="hint">Sign in to continue.</p>
+          <p class="form-error" role="alert"></p>
+          <label>Username <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+          <label class="check"><input type="checkbox" class="reveal"> Show password</label>
+          <button class="wide">Sign in</button>
+          <p class="switch">New student? <button type="button" id="show-signup" class="link">Create an account</button></p>
+        </form>
+
+        <form id="signup" class="card" hidden>
+          <h2>Create a student account</h2>
+          <p class="hint">It takes less than a minute.</p>
+          <p class="form-error" role="alert"></p>
+          <label>Full name <input name="name" autocomplete="name" minlength="2" maxlength="60" required></label>
+          <label>Username <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]+" title="Letters, numbers, dots, dashes or underscores" required></label>
+          <label>Password (at least 8 characters) <input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+          <label>Confirm password <input name="confirm" type="password" autocomplete="new-password" required></label>
+          <label class="check"><input type="checkbox" class="reveal"> Show passwords</label>
+          <button class="wide">Sign up</button>
+          <p class="switch">Have an account? <button type="button" id="show-login" class="link">Sign in</button></p>
+        </form>
+      </div>
+    </div>
 
     <div id="app" hidden>
-      <form id="complaint" class="card" hidden>
-        <h2>Raise a complaint</h2>
-        <label>Category <select name="category"></select></label>
-        <label>Priority <select name="priority"></select></label>
-        <label>Description <textarea name="description" rows="3" minlength="5" maxlength="1000" required></textarea></label>
-        <label>Photo (optional, up to 5 MB) <input name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
-        <button>Submit</button>
-      </form>
+      <div id="student-top" hidden>
+        <nav aria-label="Sections">
+          <a href="#quick">Quick help</a>
+          <a href="#complaint">Raise a complaint</a>
+          <a href="#list-section">My complaints</a>
+          <a href="#booking">Book</a>
+          <a href="#help">Help and FAQ</a>
+        </nav>
+        <section id="quick" class="card" aria-labelledby="quick-title">
+          <h2 id="quick-title">What do you need help with?</h2>
+          <p class="hint">Pick one to start a ticket with the details filled in.</p>
+          <div id="quick-actions" class="chips"></div>
+        </section>
+      </div>
 
-      <label id="availability" class="card" hidden>
-        <input type="checkbox" id="available"> I am available for new tickets
-      </label>
+      <div id="side">
+        <label id="availability" class="card" hidden>
+          <span><strong>Available for new tickets</strong><small>Turn off to send new ones to your backup.</small></span>
+          <input type="checkbox" id="available" role="switch">
+        </label>
 
-      <section id="dashboard" hidden>
-        <h2>Overview</h2>
-        <div id="totals" class="stats"></div>
-        <table class="card">
-          <thead><tr><th>Department</th><th>Unresolved</th><th>Resolved</th><th>Overdue</th></tr></thead>
-          <tbody id="departments"></tbody>
-        </table>
-      </section>
+        <form id="complaint" class="card" hidden aria-labelledby="complaint-title">
+          <h2 id="complaint-title">Raise a complaint</h2>
+          <label>Category <select name="category"></select></label>
+          <label>Priority <select name="priority"></select></label>
+          <label>Description <textarea name="description" rows="4" minlength="5" maxlength="1000" placeholder="What is wrong, and where?" required></textarea></label>
+          <label>Photo (optional, up to 5 MB) <input name="image" type="file" accept="image/png,image/jpeg,image/gif,image/webp"></label>
+          <button class="wide">Submit complaint</button>
+        </form>
 
-      <form id="booking" class="card" hidden>
-        <h2>Book an appointment</h2>
-        <label>Staff <select name="staff" required></select></label>
-        <label>Time <select name="slot" required></select></label>
-        <label>Purpose <input name="purpose" minlength="3" maxlength="200" required></label>
-        <button>Book</button>
-      </form>
+        <form id="booking" class="card" hidden aria-labelledby="booking-title">
+          <h2 id="booking-title">Book an appointment</h2>
+          <label>Staff <select name="staff" required></select></label>
+          <label>Time <select name="slot" required></select></label>
+          <label>Purpose <input name="purpose" minlength="3" maxlength="200" placeholder="What do you need help with?" required></label>
+          <button class="wide">Book slot</button>
+        </form>
+      </div>
 
-      <section id="appointment-section" hidden>
-        <h2>Appointments</h2>
-        <div id="appointments"></div>
-      </section>
+      <div id="content">
+        <section id="dashboard" hidden>
+          <h2>Overview</h2>
+          <div id="totals" class="stats"></div>
+          <div class="card table-wrap">
+            <table>
+              <thead><tr><th scope="col">Department</th><th scope="col">Unresolved</th><th scope="col">Resolved</th><th scope="col">Overdue</th></tr></thead>
+              <tbody id="departments"></tbody>
+            </table>
+          </div>
+        </section>
 
-      <section>
-        <h2 id="list-title"></h2>
-        <div id="tickets"></div>
-      </section>
+        <section id="list-section">
+          <h2 id="list-title"></h2>
+          <div id="filters" class="filters" role="search" aria-label="Filter tickets">
+            <label>Search <input type="search" id="ticket-search" placeholder="ID, category or words"></label>
+            <label>Status
+              <select id="ticket-status">
+                <option value="">All</option>
+                <option value="unresolved">Unresolved</option>
+                <option>Open</option>
+                <option>Assigned</option>
+                <option>In Progress</option>
+                <option>Resolved</option>
+                <option value="overdue">Overdue</option>
+              </select>
+            </label>
+          </div>
+          <p id="ticket-count" class="hint" role="status"></p>
+          <div id="tickets"></div>
+        </section>
 
-      <section>
-        <h2>Notifications</h2>
-        <ul id="notifications"></ul>
-      </section>
+        <section id="appointment-section" hidden>
+          <h2>Upcoming appointments</h2>
+          <div id="appointments"></div>
+        </section>
+
+        <section id="help" hidden aria-labelledby="help-title">
+          <h2 id="help-title">Help and FAQ</h2>
+          <label class="search">Search common problems <input type="search" id="faq-search" placeholder="Wi-Fi, ID card, water leak"></label>
+          <p id="faq-count" class="hint" role="status"></p>
+          <div id="faq"></div>
+        </section>
+
+        <section>
+          <h2>Notifications</h2>
+          <ul id="notifications" class="card"></ul>
+        </section>
+      </div>
     </div>
   </main>
+
+  <button type="button" id="chat-open" aria-expanded="false" aria-controls="chat" hidden>Ask a question</button>
+  <section id="chat" role="dialog" aria-labelledby="chat-title" hidden>
+    <div class="chat-head">
+      <div><h2 id="chat-title">Campus assistant</h2><p id="chat-mode" role="status"></p></div>
+      <button type="button" id="chat-close" class="ghost">Close</button>
+    </div>
+    <div id="chat-log" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
+    <p id="chat-busy" role="status"></p>
+    <form id="chat-form">
+      <label class="sr-only" for="chat-input">Your question</label>
+      <textarea id="chat-input" rows="2" maxlength="500" placeholder="Ask about a campus problem or your studies" required></textarea>
+      <button>Send</button>
+    </form>
+    <p class="chat-note">AI answers can be wrong. Check study answers, especially calculations, and raise a ticket for anything official.</p>
+  </section>
+
   <script src="/static/app.js"></script>
 </body>
 </html>
