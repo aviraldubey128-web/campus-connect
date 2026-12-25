@@ -1,8 +1,11 @@
 """CampusConnect local prototype. Run: python backend/app.py"""
+import hashlib
+import hmac
 import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
 import uuid
 from functools import wraps
@@ -33,6 +36,7 @@ db.init()
 
 # Recent wrong passwords per account: user id -> times. Cleared on restart.
 failed_logins = {}
+login_lock = threading.Lock()
 MAX_FAILURES, WINDOW_SECONDS = 10, 300
 
 
@@ -60,6 +64,18 @@ def error(message, code=400):
     return jsonify(error=message), code
 
 
+def fingerprint(user):
+    """Ties a sign-in to one account. Ids are reused if the database is erased; this is not."""
+    key = app.config["SECRET_KEY"].encode()
+    return hmac.new(key, user["password_hash"].encode(), hashlib.sha256).hexdigest()
+
+
+def sign_in(user):
+    session.clear()
+    session["user_id"] = user["id"]
+    session["account"] = fingerprint(user)
+
+
 def login_required(role=None):
     def decorator(view):
         @wraps(view)
@@ -67,8 +83,12 @@ def login_required(role=None):
             user = conn().execute(
                 "SELECT * FROM users WHERE id = ?", (session.get("user_id"),)
             ).fetchone()
-            if user is None:
+            if user is None or not hmac.compare_digest(
+                    str(session.get("account", "")), fingerprint(user)):
                 return error("Please sign in", 401)
+            # Tabs share one sign-in. Refuse a page still showing the previous user.
+            if request.headers.get("X-Campus-User", str(user["id"])) != str(user["id"]):
+                return jsonify(error="Another account is signed in", switched=True), 409
             if role and user["role"] != role:
                 return error("Not allowed", 403)
             g.user = user
@@ -78,7 +98,7 @@ def login_required(role=None):
 
 
 def public_user(user):
-    return {k: user[k] for k in ("name", "role", "department")} | {
+    return {k: user[k] for k in ("id", "name", "role", "department")} | {
         "available": bool(user["available"])
     }
 
@@ -97,15 +117,17 @@ def login():
     if not user:
         return error("Wrong username or password", 401)
     now = time.monotonic()
-    recent = [t for t in failed_logins.get(user["id"], []) if now - t < WINDOW_SECONDS]
-    if len(recent) >= MAX_FAILURES:
-        return error("Too many wrong attempts. Try again in a few minutes.", 429)
-    if not check_password_hash(user["password_hash"], str(data.get("password", ""))):
+    # Count the attempt before the slow password check, so guesses sent together all count.
+    with login_lock:
+        recent = [t for t in failed_logins.get(user["id"], []) if now - t < WINDOW_SECONDS]
+        if len(recent) >= MAX_FAILURES:
+            return error("Too many wrong attempts. Try again in a few minutes.", 429)
         failed_logins[user["id"]] = recent + [now]
+    if not check_password_hash(user["password_hash"], str(data.get("password", ""))):
         return error("Wrong username or password", 401)
-    failed_logins.pop(user["id"], None)
-    session.clear()
-    session["user_id"] = user["id"]
+    with login_lock:
+        failed_logins.pop(user["id"], None)
+    sign_in(user)
     return jsonify(public_user(user))
 
 
@@ -131,9 +153,8 @@ def signup():
             ).lastrowid
     except sqlite3.IntegrityError:
         return error("That username is taken", 409)
-    session.clear()
-    session["user_id"] = user_id
     user = conn().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    sign_in(user)
     return jsonify(public_user(user)), 201
 
 
@@ -229,9 +250,9 @@ def advance_ticket(ticket_id):
         if ticket is None:
             return error("Ticket not found", 404)
         next_status = workflow.NEXT_STATUS.get(ticket["status"])
-        if next_status is None or data.get("to") != next_status:
+        if next_status is None or data.get("to") != next_status or \
+                not workflow.advance(conn(), ticket):
             return error("That status change is not allowed", 409)
-        workflow.advance(conn(), ticket)
     return jsonify(ok=True)
 
 
@@ -342,9 +363,8 @@ def cancel_appointment(appointment_id):
             " AND ? IN (student_id, staff_id)",
             (appointment_id, g.user["id"]),
         ).fetchone()
-        if row is None:
+        if row is None or not booking.cancel(conn(), row, g.user):
             return error("Appointment not found", 404)
-        booking.cancel(conn(), row, g.user)
     return jsonify(ok=True)
 
 

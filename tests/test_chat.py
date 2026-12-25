@@ -1,5 +1,8 @@
 """Help articles and the chat assistant. A stand-in replaces the real AI model."""
+import io
+import json
 import unittest
+from unittest import mock
 
 from helpers import CampusTest, chat
 
@@ -55,6 +58,31 @@ class Chat(CampusTest):
         answer = self.ask("What is Newton's second law?").get_json()
         self.assertEqual(answer["mode"], "ai")
         self.assertEqual(answer["reply"], "Force equals mass times acceleration.")
+        self.assertEqual(self.ask("wifi not working").get_json()["category"], "Wi-Fi / Network")
+
+    def test_request_sent_to_the_model(self):
+        self.turn_on_ai()
+        history = [{"role": "user", "content": f"Question {n}"} for n in range(11)]
+        history.append({"role": "assistant", "content": "x" * 5000})
+        self.ask("What is DNA?", history)
+        path, sent = self.model.call_args.args
+        self.assertEqual((path, sent["model"], sent["stream"]), ("/api/chat", chat.MODEL, False))
+        turns = [m["content"] for m in sent["messages"][1:]]
+        # The latest eight turns, with long ones cut, then the new question.
+        self.assertEqual(turns, [f"Question {n}" for n in range(4, 11)]
+                         + ["x" * chat.MAX_HISTORY_ITEM, "What is DNA?"])
+
+    def test_status_needs_the_right_model(self):
+        self.turn_on_ai()
+        self.model.return_value = {"models": [{"name": "another-model:1b"}]}
+        self.assertEqual(self.student.get("/api/chat/status").get_json(), {"mode": "basic"})
+
+    def test_broken_ai_replies_fall_back_to_basic_mode(self):
+        self.turn_on_ai()
+        for reply in ({}, {"message": None}, {"message": {"content": "  "}}):
+            with self.subTest(reply=reply):
+                self.model.return_value = reply
+                self.assertEqual(self.ask("wifi").get_json()["mode"], "basic")
 
     def test_students_cannot_replace_the_ai_instructions(self):
         self.turn_on_ai()
@@ -66,18 +94,24 @@ class Chat(CampusTest):
 
     def test_busy_ai_falls_back_to_basic_mode(self):
         self.turn_on_ai()
-        chat._slots.acquire()
-        chat._slots.acquire()
-        try:
-            self.assertEqual(self.ask("wifi").get_json()["mode"], "basic")
-        finally:
-            chat._slots.release()
-            chat._slots.release()
+        for _ in range(2):
+            self.assertTrue(chat._slots.acquire(blocking=False))
+            self.addCleanup(chat._slots.release)
+        self.assertEqual(self.ask("wifi").get_json()["mode"], "basic")
 
     def test_bad_questions_are_refused(self):
         for message in ("", "   ", "x" * (chat.MAX_MESSAGE + 1), None, 5):
             with self.subTest(message=message):
                 self.assertEqual(self.ask(message).status_code, 400)
+
+
+class ModelRequest(unittest.TestCase):
+    def test_question_is_sent_as_json_to_this_computer(self):
+        with mock.patch.object(chat._opener, "open", return_value=io.BytesIO(b'{"ok": 1}')) as send:
+            self.assertEqual(chat._call("/api/chat", {"model": "test"}), {"ok": 1})
+        request = send.call_args.args[0]
+        self.assertEqual(request.full_url, "http://127.0.0.1:11434/api/chat")
+        self.assertEqual(json.loads(request.data), {"model": "test"})
 
 
 if __name__ == "__main__":

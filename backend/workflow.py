@@ -92,10 +92,16 @@ def create_ticket(conn, student_id, category, description, priority, image):
 
 
 def advance(conn, ticket):
+    """False if another request changed the ticket first."""
     status = NEXT_STATUS[ticket["status"]]
-    conn.execute("UPDATE tickets SET status = ? WHERE id = ?", (status, ticket["id"]))
+    if not conn.execute(
+        "UPDATE tickets SET status = ? WHERE id = ? AND status = ?",
+        (status, ticket["id"], ticket["status"]),
+    ).rowcount:
+        return False
     record(conn, ticket["id"], status)
     notify(conn, ticket["student_id"], f"{ticket_code(ticket['id'])} is now {status}")
+    return True
 
 
 def set_availability(conn, user, available):
@@ -119,7 +125,8 @@ def escalate_overdue(conn):
     ).fetchall()
     for ticket in overdue:
         claimed = conn.execute(
-            "UPDATE tickets SET escalated_at = ? WHERE id = ? AND escalated_at IS NULL",
+            "UPDATE tickets SET escalated_at = ? WHERE id = ? AND escalated_at IS NULL"
+            " AND status != 'Resolved'",
             (current, ticket["id"]),
         ).rowcount
         if not claimed:  # another request got there first

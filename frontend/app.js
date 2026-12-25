@@ -26,9 +26,14 @@ const when = (iso) => new Date(iso).toLocaleString([], { day: "numeric", month: 
 const empty = (text, tag = "p") => el(tag, text, "empty");
 
 let offline = false;
+let switching = null; // the reload in progress when another tab changed the user
 async function api(path, options = {}) {
   if (options.json) {
     options = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(options.json) };
+  }
+  // Lets the server refuse a tab whose user has been replaced in another tab.
+  if (user && path !== "me") {
+    options = { ...options, headers: { ...options.headers, "X-Campus-User": user.id } };
   }
   let response;
   try {
@@ -43,6 +48,10 @@ async function api(path, options = {}) {
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (data.switched) {
+      await (switching ??= start().finally(() => { switching = null; }));
+      throw new Error(`${user ? user.name : "Someone else"} signed in on another tab, so this page has switched to that account. Anything you were sending was not sent.`);
+    }
     if (response.status === 401 && path !== "login" && path !== "me") showLogin();
     throw new Error(data.error || "Something went wrong");
   }
@@ -56,6 +65,13 @@ function say(text) {
   toastTimer = setTimeout(() => { $("message").textContent = ""; }, 7000);
 }
 const run = (task) => task().catch((e) => say(e.message));
+
+// Runs a form's task, ignoring a second submit until the first has finished.
+function submitting(form, task) {
+  if (form.getAttribute("aria-busy") === "true") return;
+  form.setAttribute("aria-busy", "true");
+  run(() => task().finally(() => form.removeAttribute("aria-busy")));
+}
 
 // Removes everything belonging to the last user, for shared computers.
 function clearSession() {
@@ -221,18 +237,20 @@ async function refreshDashboard() {
   }));
 }
 
-// Keeps the current choice when the list is reloaded.
+// Keeps the current choice when the list is reloaded. False if that choice has gone.
 function fill(select, options) {
   const chosen = select.value;
   select.replaceChildren(...options.map(([label, value]) => new Option(label, value)));
-  if (options.some(([, value]) => String(value) === chosen)) select.value = chosen;
+  const kept = options.some(([, value]) => String(value) === chosen);
+  if (kept) select.value = chosen;
+  return kept || !chosen;
 }
 
 function fillSlots() {
   const form = $("booking").elements;
   const person = staffList.find((s) => String(s.id) === form.staff.value);
   const slots = person ? person.slots.map((s) => [s.label, s.value]) : [];
-  fill(form.slot, slots.length ? slots : [["No free slots", ""]]);
+  return fill(form.slot, [[slots.length ? "Choose a time" : "No free slots", ""], ...slots]);
 }
 
 function appointmentCard(a) {
@@ -264,7 +282,7 @@ async function refreshAppointments() {
       staffList = staff;
       fill($("booking").elements.staff, staffList.map((s) =>
         [`${s.name} · ${s.department} (${s.available ? "available" : "unavailable"})`, s.id]));
-      fillSlots();
+      if (!fillSlots()) say("The time you chose is no longer free. Please choose another.");
     }
   }
   const list = await api("appointments");
@@ -469,7 +487,7 @@ for (const box of document.querySelectorAll(".reveal")) {
 $("login").onsubmit = (event) => {
   event.preventDefault();
   const form = event.target;
-  run(async () => {
+  submitting(form, async () => {
     formError(form, "");
     try {
       await api("login", { json: Object.fromEntries(new FormData(form)) });
@@ -499,7 +517,7 @@ $("show-login").onclick = () => {
 $("signup").onsubmit = (event) => {
   event.preventDefault();
   const form = event.target;
-  run(async () => {
+  submitting(form, async () => {
     const { confirm, ...account } = Object.fromEntries(new FormData(form));
     const mismatch = confirm !== account.password;
     form.elements.confirm.setAttribute("aria-invalid", mismatch);
@@ -527,7 +545,7 @@ $("logout").onclick = () => run(async () => {
 $("complaint").onsubmit = (event) => {
   event.preventDefault();
   const form = event.target;
-  run(async () => {
+  submitting(form, async () => {
     const { code } = await api("tickets", { method: "POST", body: new FormData(form) });
     form.elements.description.value = form.elements.image.value = "";
     say(`Submitted. Your ticket ID is ${code}.`);
@@ -540,10 +558,10 @@ $("booking").elements.staff.onchange = fillSlots;
 $("booking").onsubmit = (event) => {
   event.preventDefault();
   const form = event.target;
-  run(async () => {
+  submitting(form, async () => {
     try {
       await api("appointments", { json: Object.fromEntries(new FormData(form)) });
-      form.elements.purpose.value = "";
+      form.elements.purpose.value = form.elements.slot.value = "";
       say("Appointment booked.");
     } finally {
       await refresh();

@@ -35,7 +35,13 @@ def book(conn, student, staff, slot, purpose):
 
 
 def cancel(conn, appointment, by):
-    conn.execute("UPDATE appointments SET status = 'Cancelled' WHERE id = ?", (appointment["id"],))
+    """False if another request cancelled it first."""
+    if not conn.execute(
+        "UPDATE appointments SET status = 'Cancelled' WHERE id = ? AND status = 'Booked'",
+        (appointment["id"],),
+    ).rowcount:
+        return False
     message = f"Appointment on {readable(appointment['slot'])} was cancelled by {by['name']}"
     for user_id in (appointment["student_id"], appointment["staff_id"]):
         workflow.notify(conn, user_id, message)
+    return True

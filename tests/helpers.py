@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -44,8 +45,10 @@ class CampusTest(unittest.TestCase):
     def signed_in(self, username):
         """A browser signed in as this user. Skips the password, which test_auth covers."""
         client = self.visitor()
+        user = self.query("SELECT * FROM users WHERE username = ?", (username,))[0]
         with client.session_transaction() as session:
-            session["user_id"] = self.user_id(username)
+            session["user_id"] = user["id"]
+            session["account"] = campus.fingerprint(user)
         return client
 
     def sign_up(self, username, password="a-test-password"):
@@ -54,6 +57,11 @@ class CampusTest(unittest.TestCase):
             "name": "Second Student", "username": username, "password": password})
         self.assertEqual(response.status_code, 201)
         return client
+
+    def at_once(self, calls):
+        """Run these functions at the same time and return their results."""
+        with ThreadPoolExecutor(len(calls)) as pool:
+            return [job.result() for job in [pool.submit(call) for call in calls]]
 
     def query(self, sql, params=()):
         """Run SQL on the test database and return the rows."""
