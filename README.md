@@ -50,6 +50,16 @@ Replies can take a while (the limit is 60 seconds), and can be wrong.
 Keyboard use, visible focus, a skip link, labelled fields, announced messages and
 chat replies, reduced-motion support and a phone-width layout.
 
+## Run the tests
+
+```bash
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+Or open this folder in VS Code and use the Testing panel (the flask icon).
+The tests use a temporary database and a stand-in for the AI model, so they never
+touch real data. They cover the server, not clicking through the pages.
+
 ## Show escalation in a demo
 
 ```bash
